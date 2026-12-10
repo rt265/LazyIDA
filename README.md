@@ -2,11 +2,9 @@
 
 Make your IDA Lazy!
 
-This fork merges functionality from [P4nda0s’ fork](https://github.com/P4nda0s/LazyIDA).
+This fork merges functionality from [P4nda0s’ fork](https://github.com/P4nda0s/LazyIDA) and implements some improvements.
 
-Have quickly tested on **IDA Pro 9.5.261026**
-
-The latest internal version of the plugin is `1.1.1-fork`.
+Have quickly tested on **IDA Pro 9.5.261026**.
 
 May have bugs because I'm not a pretty good programmer. Please report bug to **me**!
 
@@ -16,17 +14,22 @@ May have bugs because I'm not a pretty good programmer. Please report bug to **m
 >
 > But it and its forks do have some QoL functions that I want. On the other hand, when learning IDA, a lecturer recommanded this plugin and I use it from now on.
 > 
-> So I try to maintain this project. With the assistance of AI, it would be easier ;)
+> So I try to maintain this project for myself. With the assistance of AI, it would be easier ;)
 
 ## Installation
 
-1. Clone this repository into your IDA plugins directory:
+The latest internal version of the plugin is `1.2.0`.
+
+1. Clone this repository into your IDA plugins directory. Usually it's:
 
 - Windows: `%APPDATA%\Hex-Rays\IDA Pro\plugins\`
 - macOS/Linux: `~/.idapro/plugins/`
 
 2. Restart IDA.
-3. You should find `LazyIDA ({PLUGIN_VERSION}) plugin has been loaded.` in Output window.
+3. If you find `LazyIDA ({PLUGIN_VERSION}) by Watermelonabc has been loaded.` in Output window, then you are all set :)
+
+> [!NOTE]
+> Information in `ida-plugin.json` will not be updated. I'm not familiar to IDA plugin development and I don't want to affect the upstream project.
 
 ## Features
 
@@ -40,6 +43,7 @@ May have bugs because I'm not a pretty good programmer. Please report bug to **m
     - paste data to arbitary address, supports paste from HEX, BASE64, or ASCII
     - Copy RVA (Relative Virtual Address)
 
+- I removed "Remove function return type in Hex-Rays" because IDA 7.5+ has this feature built-in.
 
 - Convert data into different formats, output will also be automatically copied to the clipboard:
 

@@ -1,3 +1,8 @@
+## December 2026 (v1.2.0)
+### Improvements
+- remove "Remove function return type" function
+- rewrite format string vulnerability scan using Hex-Rays API
+
 ## January 2026 (v1.1.0)
 ### Improvements
 - Added support for IDA 9.2

@@ -30,7 +30,7 @@ if idaapi.is_idaq():
             QLineEdit, QMessageBox, QFileDialog, QComboBox
         )
 
-PLUGIN_VERSION = "1.1.1-fork"
+PLUGIN_VERSION = "1.2.0"
 
 ACTION_CONVERT = ["lazyida:convert%d" % i for i in range(10)]
 ACTION_SCANVUL = "lazyida:scanvul"
@@ -1070,7 +1070,7 @@ class LazyIDA_t(idaapi.plugin_t):
             else:
                 BITS = 16
 
-        print(f"LazyIDA ({PLUGIN_VERSION}) plugin has been loaded.")
+        print(f"LazyIDA ({PLUGIN_VERSION}) by Watermelonabc has been loaded.")
 
         # Register menu actions
         menu_actions = (
@@ -1134,10 +1134,10 @@ class LazyIDA_t(idaapi.plugin_t):
         if idaapi.init_hexrays_plugin():
             HEXRAYS_AVAILABLE = True
             addon = idaapi.addon_info_t()
-            addon.id = "tw.l4ys.lazyida"
+            addon.id = "wm.abc.lazyida"
             addon.name = "LazyIDA"
-            addon.producer = "Lays"
-            addon.url = "https://github.com/L4ys/LazyIDA"
+            addon.producer = "Lays&P4nda0s&rt265"
+            addon.url = "https://github.com/rt265/LazyIDA"
             addon.version = PLUGIN_VERSION
             idaapi.register_addon(addon)
 
