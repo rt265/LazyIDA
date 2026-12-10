@@ -1,9 +1,10 @@
 # LazyIDA
+
 Make your IDA Lazy!
 
-This fork merges functionality from [P4nda0s’ fork](https://github.com/P4nda0s/LazyIDA), which has not been updated for 2 years.
+This fork merges functionality from [P4nda0s’ fork](https://github.com/P4nda0s/LazyIDA).
 
-Have quickly tested on **IDA Pro 9.3.260421**
+Have quickly tested on **IDA Pro 9.5.261026**
 
 The latest internal version of the plugin is `1.1.1-fork` .
 
@@ -11,18 +12,18 @@ May have bugs. Please report bug to **me**!
 
 > [!NOTE]
 >
-> As the upstream mentioned, this project was written casually 10 years ago by [Lays](https://github.com/L4ys). Many features are now outdated or built-in.
+> As the upstream mentioned, many features of the plugin are now outdated or built-in.
 >
-> But it and its fork do have some QoL functions that I want. So I try to merge them ;) 
+> But it and its forks do have some QoL functions that I want. On the other hand, when learning IDA, a lecturer recommanded this plugin.
+> 
+> So I try to maintain this project ;)
 
 ## Installation
 
 1. Clone this repository into your IDA plugins directory:
 
-- **Windows:**  
-  `%APPDATA%\Hex-Rays\IDA Pro\plugins\`
-- **macOS/Linux:**  
-  `~/.idapro/plugins/`
+- Windows: `%APPDATA%\Hex-Rays\IDA Pro\plugins\`
+- macOS/Linux: `~/.idapro/plugins/`
 
 2. Restart IDA.
 3. You should find `LazyIDA ({PLUGIN_VERSION}) plugin has been loaded.` in Output window.
@@ -40,10 +41,6 @@ May have bugs. Please report bug to **me**!
     - Copy RVA (Relative Virtual Address)
 
 
-  - Remove function return type in Hex-Rays (IDA 7.5+ has this feature built-in):
-
-![2016-06-12 11 05 29](https://cloud.githubusercontent.com/assets/5360374/15991889/2dad5d62-30f2-11e6-8d4b-e4efb0b73c77.png)
-
   - Convert data into different formats, output will also be automatically copied to the clipboard:
 
 ![2016-06-12 11 01 57](https://cloud.githubusercontent.com/assets/5360374/15991854/b813070a-30f1-11e6-931e-08ae85355cca.png)
@@ -58,8 +55,13 @@ May have bugs. Please report bug to **me**!
     - Hex-rays Window: 
       - `w`: Copy address of current item into clipboard
       - `c`: Copy name of current item into clipboard
-      - `v`: Remove return type of current item
 
 ## License
 
-LazyIDA is licensed under [MIT license](https://mit-license.org/). See [LICENSE](./LICENSE) for detail.
+LazyIDA is licensed under [MIT license](https://mit-license.org/). See [LICENSE](LICENSE) for detail.
+
+Copyright (c) 2016 Lays
+
+Copyright (c) 2020 P4nda0s
+
+Copyright (c) 2026 rt265

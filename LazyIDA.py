@@ -44,7 +44,6 @@ ACTION_DUMPER = "lazyida:dumper"
 ACTION_JMP = "lazyida:jmper"
 ACTION_COPY_RVA = "lazyida:copy_rva"
 
-ACTION_HX_REMOVERETTYPE = "lazyida:hx_removerettype"
 ACTION_HX_COPYEA = "lazyida:hx_copyea"
 ACTION_HX_COPYFO = "lazyida:hx_copyfo"
 ACTION_HX_COPYNAME = "lazyida:hx_copyname"
@@ -623,14 +622,9 @@ class hexrays_action_handler_t(idaapi.action_handler_t):
     def __init__(self, action):
         idaapi.action_handler_t.__init__(self)
         self.action = action
-        self.ret_type = {}
 
     def activate(self, ctx):
-        if self.action == ACTION_HX_REMOVERETTYPE:
-            vdui = idaapi.get_widget_vdui(ctx.widget)
-            self.remove_rettype(vdui)
-            vdui.refresh_ctext()
-        elif self.action == ACTION_HX_COPYEA:
+        if self.action == ACTION_HX_COPYEA:
             ea = idaapi.get_screen_ea()
             if ea != idaapi.BADADDR:
                 copy_to_clip("0x%X" % ea)
@@ -673,58 +667,6 @@ class hexrays_action_handler_t(idaapi.action_handler_t):
         vdui = idaapi.get_widget_vdui(ctx.widget)
         return idaapi.AST_ENABLE_FOR_WIDGET if vdui else idaapi.AST_DISABLE_FOR_WIDGET
 
-    def remove_rettype(self, vu):
-        if vu.item.citype == idaapi.VDI_FUNC:
-            # current function
-            ea = vu.cfunc.entry_ea
-            old_func_type = idaapi.tinfo_t()
-            if not vu.cfunc.get_func_type(old_func_type):
-                return False
-        elif vu.item.citype == idaapi.VDI_EXPR and vu.item.e.is_expr() and vu.item.e.type.is_funcptr():
-            # call xxx
-            ea = vu.item.get_ea()
-            old_func_type = idaapi.tinfo_t()
-
-            func = idaapi.get_func(ea)
-            if func:
-                try:
-                    cfunc = idaapi.decompile(func)
-                except idaapi.DecompilationFailure:
-                    return False
-
-                if not cfunc.get_func_type(old_func_type):
-                    return False
-            else:
-                return False
-        else:
-            return False
-
-        fi = idaapi.func_type_data_t()
-        if ea != idaapi.BADADDR and old_func_type.get_func_details(fi):
-            # Return type is already void
-            if fi.rettype.is_decl_void():
-                # Restore ret type
-                if ea not in self.ret_type:
-                    return True
-                ret = self.ret_type[ea]
-            else:
-                # Save ret type and change it to void
-                self.ret_type[ea] = fi.rettype
-                ret = idaapi.BT_VOID
-
-            # Create new function info with new rettype
-            fi.rettype = idaapi.tinfo_t(ret)
-
-            # Create new function type with function info
-            new_func_type = idaapi.tinfo_t()
-            new_func_type.create_func(fi)
-
-            # Apply new function type
-            if idaapi.apply_tinfo(ea, new_func_type, idaapi.TINFO_DEFINITE):
-                return vu.refresh_view(True)
-
-        return False
-
 
 class UI_Hook(idaapi.UI_Hooks):
     def __init__(self):
@@ -761,12 +703,7 @@ class UI_Hook(idaapi.UI_Hooks):
 
 class HexRays_Hook(object):
     def callback(self, event, *args):
-        if event == idaapi.hxe_populating_popup:
-            form, phandle, vu = args
-            if vu.item.citype == idaapi.VDI_FUNC or (
-                    vu.item.citype == idaapi.VDI_EXPR and vu.item.e.is_expr() and vu.item.e.type.is_funcptr()):
-                idaapi.attach_action_to_popup(form, phandle, ACTION_HX_REMOVERETTYPE, None)
-        elif event == idaapi.hxe_double_click:
+        if event == idaapi.hxe_double_click:
             vu, shift_state = args
             # auto jump to target if clicked item is xxx->func();
             if vu.item.citype == idaapi.VDI_EXPR and vu.item.e.is_expr():
@@ -893,8 +830,6 @@ class LazyIDA_t(idaapi.plugin_t):
             idaapi.register_addon(addon)
 
             hx_actions = (
-                idaapi.action_desc_t(ACTION_HX_REMOVERETTYPE, "Remove return type",
-                                     hexrays_action_handler_t(ACTION_HX_REMOVERETTYPE), "v"),
                 idaapi.action_desc_t(ACTION_HX_COPYEA, "Copy EA", hexrays_action_handler_t(ACTION_HX_COPYEA), "w",
                                      "Copy current EA", 0),
                 idaapi.action_desc_t(ACTION_HX_COPYFO, "Copy FO", hexrays_action_handler_t(ACTION_HX_COPYFO), "Shift-W",

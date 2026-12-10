@@ -90,3 +90,5 @@ ENV/
 
 # Pycharm config
 .idea/
+
+.claude/
