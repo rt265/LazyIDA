@@ -1,4 +1,4 @@
-# LazyIDA
+# Watermelonabc's LazyIDA
 
 Make your IDA Lazy!
 
@@ -6,17 +6,17 @@ This fork merges functionality from [P4nda0s’ fork](https://github.com/P4nda0s
 
 Have quickly tested on **IDA Pro 9.5.261026**
 
-The latest internal version of the plugin is `1.1.1-fork` .
+The latest internal version of the plugin is `1.1.1-fork`.
 
-May have bugs. Please report bug to **me**!
+May have bugs because I'm not a pretty good programmer. Please report bug to **me**!
 
 > [!NOTE]
 >
-> As the upstream mentioned, many features of the plugin are now outdated or built-in.
+> As [the upstream](https://github.com/L4ys/LazyIDA) mentioned, many features of the plugin are now outdated or built-in.
 >
-> But it and its forks do have some QoL functions that I want. On the other hand, when learning IDA, a lecturer recommanded this plugin.
+> But it and its forks do have some QoL functions that I want. On the other hand, when learning IDA, a lecturer recommanded this plugin and I use it from now on.
 > 
-> So I try to maintain this project ;)
+> So I try to maintain this project. With the assistance of AI, it would be easier ;)
 
 ## Installation
 
@@ -41,20 +41,21 @@ May have bugs. Please report bug to **me**!
     - Copy RVA (Relative Virtual Address)
 
 
-  - Convert data into different formats, output will also be automatically copied to the clipboard:
+- Convert data into different formats, output will also be automatically copied to the clipboard:
 
 ![2016-06-12 11 01 57](https://cloud.githubusercontent.com/assets/5360374/15991854/b813070a-30f1-11e6-931e-08ae85355cca.png)
 ![2016-06-12 11 03 18](https://cloud.githubusercontent.com/assets/5360374/15991863/e5271146-30f1-11e6-89ac-bafd46eb1e45.png)
-  - Scan for format string vulnerabilities:
+
+- Scan for format string vulnerabilities:
 
 ![2016-06-15 8 19 03](https://cloud.githubusercontent.com/assets/5360374/16064234/da39aa8c-32d1-11e6-89b8-1709cef270f5.png)
-  - Jump to vtable functions by double-clicking
-  - Lazy shortcuts:
-    - Disasm Window: 
-      - `w`: Copy address of current line into clipboard
-    - Hex-rays Window: 
-      - `w`: Copy address of current item into clipboard
-      - `c`: Copy name of current item into clipboard
+- Jump to vtable functions by double-clicking
+- Lazy shortcuts:
+  - Disasm Window: 
+    - `w`: Copy address of current line into clipboard
+  - Hex-rays Window: 
+    - `w`: Copy address of current item into clipboard
+    - `c`: Copy name of current item into clipboard
 
 ## License
 

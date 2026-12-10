@@ -8,6 +8,7 @@ import idautils
 import idc
 import ida_pro
 import ida_dbg
+import ida_hexrays
 import base64
 
 if idaapi.is_idaq():
@@ -56,6 +57,7 @@ u64 = lambda x: unpack("<Q", x)[0]
 
 ARCH = 0
 BITS = 0
+HEXRAYS_AVAILABLE = False
 
 history_jmp_base = []
 
@@ -290,13 +292,313 @@ def parse_location(loc, is_fo=False):
     return loc, is_named, ascii_text
 
 
+FORMAT_SINK_ARGS = {
+    # printf family
+    "printf": 0,
+    "fprintf": 1,
+    "sprintf": 1,
+    "snprintf": 2,
+    "dprintf": 1,
+    "asprintf": 1,
+    "vprintf": 0,
+    "vfprintf": 1,
+    "vsprintf": 1,
+    "vsnprintf": 2,
+    "vdprintf": 1,
+    "vasprintf": 1,
+    # glibc fortified variants
+    "printf_chk": 1,
+    "fprintf_chk": 2,
+    "sprintf_chk": 3,
+    "snprintf_chk": 4,
+    "dprintf_chk": 2,
+    "asprintf_chk": 2,
+    "vprintf_chk": 1,
+    "vfprintf_chk": 2,
+    "vsprintf_chk": 3,
+    "vsnprintf_chk": 4,
+    "vdprintf_chk": 3,
+    "vasprintf_chk": 2,
+    # glibc internal aliases
+    "io_printf": 0,
+    "io_fprintf": 1,
+    "io_sprintf": 1,
+    "io_snprintf": 2,
+    "io_vprintf": 0,
+    "io_vfprintf": 1,
+    "io_vsprintf": 1,
+    "io_vsnprintf": 2,
+    "io_wprintf": 0,
+    "io_fwprintf": 1,
+    "io_swprintf": 2,
+    "io_vwprintf": 0,
+    "io_vfwprintf": 1,
+    "io_vswprintf": 2,
+    # MSVC secure CRT variants
+    "printf_s": 0,
+    "fprintf_s": 1,
+    "sprintf_s": 2,
+    "snprintf_s": 3,
+    "vprintf_s": 0,
+    "vfprintf_s": 1,
+    "vsprintf_s": 2,
+    "vsnprintf_s": 3,
+    "scprintf": 0,
+    "vscprintf": 0,
+    "printf_s_l": 0,
+    "fprintf_s_l": 1,
+    "sprintf_s_l": 2,
+    "snprintf_s_l": 3,
+    "vprintf_s_l": 0,
+    "vfprintf_s_l": 1,
+    "vsprintf_s_l": 2,
+    "vsnprintf_s_l": 3,
+    "printf_l": 0,
+    "fprintf_l": 1,
+    "sprintf_l": 1,
+    "snprintf_l": 2,
+    "vprintf_l": 0,
+    "vfprintf_l": 1,
+    "vsprintf_l": 1,
+    "vsnprintf_l": 2,
+    # TCHAR mappings
+    "tprintf": 0,
+    "ftprintf": 1,
+    "stprintf": 1,
+    "sntprintf": 2,
+    "vtprintf": 0,
+    "vftprintf": 1,
+    "vstprintf": 1,
+    "vsntprintf": 2,
+    # wide-character variants
+    "wprintf": 0,
+    "fwprintf": 1,
+    "swprintf": 2,
+    "vwprintf": 0,
+    "vfwprintf": 1,
+    "vswprintf": 2,
+    "wprintf_s": 0,
+    "fwprintf_s": 1,
+    "swprintf_s": 2,
+    "snwprintf": 2,
+    "snwprintf_s": 3,
+    "vwprintf_s": 0,
+    "vfwprintf_s": 1,
+    "vswprintf_s": 2,
+    "vsnwprintf_s": 3,
+    "scwprintf": 0,
+    "vscwprintf": 0,
+    "wprintf_s_l": 0,
+    "fwprintf_s_l": 1,
+    "swprintf_s_l": 2,
+    "snwprintf_s_l": 3,
+    "vwprintf_s_l": 0,
+    "vfwprintf_s_l": 1,
+    "vswprintf_s_l": 2,
+    "vsnwprintf_s_l": 3,
+    "wprintf_l": 0,
+    "fwprintf_l": 1,
+    "swprintf_l": 2,
+    "snwprintf_l": 2,
+    "vwprintf_l": 0,
+    "vfwprintf_l": 1,
+    "vswprintf_l": 2,
+    "vsnwprintf_l": 2,
+    "wprintf_chk": 1,
+    "fwprintf_chk": 2,
+    "swprintf_chk": 4,
+    "vwprintf_chk": 1,
+    "vfwprintf_chk": 2,
+    "vswprintf_chk": 4,
+    # UCRT internal entry points
+    "stdio_common_vfprintf": 2,
+    "stdio_common_vsprintf": 3,
+    "stdio_common_vsprintf_s": 3,
+    "stdio_common_vsnprintf_s": 4,
+    "stdio_common_vfwprintf": 2,
+    "stdio_common_vswprintf": 3,
+    "stdio_common_vswprintf_s": 3,
+    "stdio_common_vsnwprintf_s": 4,
+    # BSD format sinks
+    "syslog": 1,
+    "vsyslog": 1,
+    "syslog_chk": 2,
+    "err": 1,
+    "verr": 1,
+    "errx": 1,
+    "verrx": 1,
+    "warn": 0,
+    "vwarn": 0,
+    "warnx": 0,
+    "vwarnx": 0,
+}
+
+
+def canonical_format_name(name):
+    if not name:
+        return ""
+    name = name.split("@", 1)[0].lower()
+    changed = True
+    while changed:
+        changed = False
+        for prefix in ("__imp__", "__imp_", "j__", "j_"):
+            if name.startswith(prefix):
+                name = name[len(prefix):]
+                changed = True
+        stripped = name.lstrip("_")
+        if stripped != name:
+            name = stripped
+            changed = True
+        for prefix in ("gi_", "mingw_"):
+            if name.startswith(prefix):
+                name = name[len(prefix):]
+                changed = True
+        digits = len(name)
+        while digits > 0 and name[digits - 1].isdigit():
+            digits -= 1
+        if 0 < digits < len(name) and name[digits - 1] == "_":
+            name = name[:digits - 1]
+            changed = True
+    return name
+
+
+def collect_format_sinks():
+    sinks = {}
+    for func_ea in idautils.Functions():
+        name = canonical_format_name(idc.get_func_name(func_ea))
+        if name in FORMAT_SINK_ARGS:
+            sinks[func_ea] = name
+
+    def import_callback(ea, name, ordinal):
+        canonical = canonical_format_name(name)
+        if canonical in FORMAT_SINK_ARGS:
+            sinks[ea] = canonical
+        return True
+
+    for i in range(idaapi.get_import_module_qty()):
+        idaapi.enum_import_names(i, import_callback)
+    return sinks
+
+
+def collect_format_callers(sinks):
+    callers = set()
+    for ea in sinks:
+        for xref in idautils.XrefsTo(ea):
+            func = idaapi.get_func(xref.frm)
+            if func:
+                callers.add(func.start_ea)
+    return callers
+
+
+def is_readonly_address(ea):
+    seg = idaapi.getseg(ea)
+    return seg is not None and (seg.perm & idaapi.SEGPERM_WRITE) == 0
+
+
+def is_constant_format(expr):
+    op = expr.op
+    if op == ida_hexrays.cot_str:
+        return True
+    if op in (ida_hexrays.cot_cast, ida_hexrays.cot_ref, ida_hexrays.cot_ptr):
+        return is_constant_format(expr.x)
+    if op in (ida_hexrays.cot_add, ida_hexrays.cot_sub, ida_hexrays.cot_idx):
+        return is_constant_format(expr.x)
+    if op == ida_hexrays.cot_tern:
+        return is_constant_format(expr.y) and is_constant_format(expr.z)
+    if op == ida_hexrays.cot_obj:
+        return is_readonly_address(expr.obj_ea)
+    if op == ida_hexrays.cot_num:
+        return is_readonly_address(expr.n._value)
+    return False
+
+
+def unwrap_call_callee(expr):
+    while expr is not None and expr.op in (ida_hexrays.cot_cast, ida_hexrays.cot_ref, ida_hexrays.cot_ptr):
+        expr = expr.x
+    return expr
+
+
+class FormatScanVisitor(ida_hexrays.ctree_visitor_t):
+    def __init__(self, cfunc, sinks, results, seen):
+        ida_hexrays.ctree_visitor_t.__init__(self, ida_hexrays.CV_FAST)
+        self.cfunc = cfunc
+        self.sinks = sinks
+        self.results = results
+        self.seen = seen
+
+    def visit_expr(self, expr):
+        if expr.op != ida_hexrays.cot_call:
+            return 0
+
+        callee_expr = unwrap_call_callee(expr.x)
+        callee = None
+        if callee_expr is not None and callee_expr.op == ida_hexrays.cot_obj:
+            callee = self.sinks.get(callee_expr.obj_ea)
+        elif callee_expr is not None and callee_expr.op == ida_hexrays.cot_helper:
+            canonical = canonical_format_name(callee_expr.helper)
+            if canonical in FORMAT_SINK_ARGS:
+                callee = canonical
+        if callee is None:
+            return 0
+
+        arg_index = FORMAT_SINK_ARGS[callee]
+        if arg_index >= len(expr.a):
+            return 0
+
+        fmt_arg = expr.a[arg_index]
+        if is_constant_format(fmt_arg):
+            return 0
+
+        key = (expr.ea, callee)
+        if key in self.seen:
+            return 0
+        self.seen.add(key)
+
+        caller = idc.get_func_name(self.cfunc.entry_ea) or ""
+        fmt = idaapi.tag_remove(fmt_arg.print1(self.cfunc))
+        print("0x%X: Possible Vulnerability: %s, format = %s" % (expr.ea, callee, fmt))
+        self.results.append(["0x%X" % expr.ea, caller, callee, fmt])
+        return 0
+
+
+def scan_format_strings_hexrays():
+    sinks = collect_format_sinks()
+    if not sinks:
+        return []
+
+    callers = sorted(collect_format_callers(sinks))
+    results = []
+    seen = set()
+    total = len(callers)
+
+    idaapi.show_wait_box("Scanning format string vulnerabilities...")
+    try:
+        for i, func_ea in enumerate(callers):
+            if idaapi.user_cancelled():
+                break
+            if total > 1 and i % 8 == 0:
+                idaapi.replace_wait_box("Decompiling function %d/%d..." % (i + 1, total))
+            if canonical_format_name(idc.get_func_name(func_ea)) in FORMAT_SINK_ARGS:
+                continue
+            cfunc = ida_hexrays.decompile(func_ea)
+            if cfunc is None:
+                continue
+            FormatScanVisitor(cfunc, sinks, results, seen).apply_to(cfunc.body, None)
+    finally:
+        idaapi.hide_wait_box()
+
+    results.sort(key=lambda item: int(item[0], 16))
+    return results
+
+
 class VulnChoose(idaapi.Choose):
     """
     Chooser class to display result of format string vuln scan
     """
 
     def __init__(self, title, items, icon, embedded=False):
-        idaapi.Choose.__init__(self, title, [["Address", 20], ["Function", 30], ["Format", 30]], embedded=embedded)
+        idaapi.Choose.__init__(self, title, [["Address", 20], ["Function", 30], ["Call", 20], ["Format", 30]],
+                               embedded=embedded)
         self.items = items
         self.icon = 45
 
@@ -499,16 +801,10 @@ class menu_action_handler_t(idaapi.action_handler_t):
                 print("\n[+] Fill 0x%X - 0x%X (%u bytes) with NOPs" % (start, end, end - start))
         elif self.action == ACTION_SCANVUL:
             print("\n[+] Finding Format String Vulnerability...")
-            found = []
-            for addr in idautils.Functions():
-                name = idc.get_func_name(addr)
-                if "printf" in name and "v" not in name and idc.get_segm_name(addr) in (".text", ".plt", ".idata",
-                                                                                        ".plt.got"):
-                    xrefs = idautils.CodeRefsTo(addr, False)
-                    for xref in xrefs:
-                        vul = self.check_fmt_function(name, xref)
-                        if vul:
-                            found.append(vul)
+            if HEXRAYS_AVAILABLE:
+                found = scan_format_strings_hexrays()
+            else:
+                found = self.scan_format_strings_legacy()
             if found:
                 print("[!] Done! %d possible vulnerabilities found." % len(found))
                 ch = VulnChoose("Vulnerability", found, None, False)
@@ -542,6 +838,19 @@ class menu_action_handler_t(idaapi.action_handler_t):
 
     def update(self, ctx):
         return idaapi.AST_ENABLE_ALWAYS
+
+    def scan_format_strings_legacy(self):
+        found = []
+        for addr in idautils.Functions():
+            name = idc.get_func_name(addr)
+            if "printf" in name and "v" not in name and idc.get_segm_name(addr) in (".text", ".plt", ".idata",
+                                                                                    ".plt.got"):
+                xrefs = idautils.CodeRefsTo(addr, False)
+                for xref in xrefs:
+                    vul = self.check_fmt_function(name, xref)
+                    if vul:
+                        found.append(vul)
+        return found
 
     @staticmethod
     def check_fmt_function(name, addr):
@@ -611,7 +920,8 @@ class menu_action_handler_t(idaapi.action_handler_t):
                     return
 
         print("0x%X: Possible Vulnerability: %s, format = %s" % (addr, name, opnd))
-        return ["0x%X" % addr, name, opnd]
+        caller = idc.get_func_name(idc.get_func_attr(addr, idc.FUNCATTR_START)) or ""
+        return ["0x%X" % addr, caller, name, opnd]
 
 
 class hexrays_action_handler_t(idaapi.action_handler_t):
@@ -695,9 +1005,9 @@ class UI_Hook(idaapi.UI_Hooks):
                 for action in ACTION_CONVERT:
                     idaapi.attach_action_to_popup(form, popup, action, "Dump/")
 
-        if form_type == idaapi.BWN_DISASM and (ARCH, BITS) in [(idaapi.PLFM_386, 32),
-                                                               (idaapi.PLFM_386, 64),
-                                                               (idaapi.PLFM_ARM, 32), ]:
+        if form_type == idaapi.BWN_DISASM and (HEXRAYS_AVAILABLE or (ARCH, BITS) in [(idaapi.PLFM_386, 32),
+                                                                                     (idaapi.PLFM_386, 64),
+                                                                                     (idaapi.PLFM_ARM, 32), ]):
             idaapi.attach_action_to_popup(form, popup, ACTION_SCANVUL, None)
 
 
@@ -739,6 +1049,7 @@ class LazyIDA_t(idaapi.plugin_t):
 
         global ARCH
         global BITS
+        global HEXRAYS_AVAILABLE
         ARCH = idaapi.ph_get_id()
 
         if idaapi.IDA_SDK_VERSION >= 900:
@@ -821,6 +1132,7 @@ class LazyIDA_t(idaapi.plugin_t):
 
         # Add hexrays ui callback
         if idaapi.init_hexrays_plugin():
+            HEXRAYS_AVAILABLE = True
             addon = idaapi.addon_info_t()
             addon.id = "tw.l4ys.lazyida"
             addon.name = "LazyIDA"
