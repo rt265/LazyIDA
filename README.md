@@ -6,17 +6,13 @@ This fork merges functionality from [P4nda0s’ fork](https://github.com/P4nda0s
 
 Have quickly tested on **IDA Pro 9.5.261026**.
 
-May have bugs because I'm not a pretty good programmer. Please report bug to **me**!
+May have bugs because I'm not a pretty good programmer. Don't bother the upstream!
 
 > [!NOTE]
 >
-> As [the upstream](https://github.com/L4ys/LazyIDA) mentioned, many features of the plugin are now outdated or built-in.
+> As [the upstream](https://github.com/L4ys/LazyIDA) mentioned, many features of the plugin are now outdated or built-in. But it and its forks do have some QoL functions that I want. On the other hand, when I learned IDA as a fresher, a lecturer recommanded this plugin and I use it from then on.
 >
-> But it and its forks do have some QoL functions that I want. On the other hand, when I learned IDA as a fresher, a lecturer recommanded this plugin and I use it from then on.
-> 
-> ~~So I try to maintain this project for myself.~~ With the assistance of AI, it would be easier to maintain the plugin.
->
-> I may adapt some functions to [HappyIDA](https://github.com/HappyIDA/HappyIDA) because "it has a better code architecture for adding new features". I'm thinking :)
+> Now I port functions to my [HappyIDA fork](https://github.com/rt265/HappyIDA) with AI. You should consider using this project.
 
 ## Installation
 
@@ -65,7 +61,7 @@ The latest internal version of the plugin is `1.2.0`.
 
 ## License
 
-LazyIDA is licensed under [MIT license](https://mit-license.org/). See [LICENSE](LICENSE) for detail.
+LazyIDA is licensed under the MIT license. See [LICENSE](LICENSE) for detail.
 
 Copyright (c) 2016 Lays
 
